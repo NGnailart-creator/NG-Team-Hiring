@@ -95,7 +95,32 @@ input:focus,textarea:focus,select:focus { outline:none; border-color:var(--accen
 <script>
 const SUPABASE_URL = 'https://avetybynptepfqmxedfj.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_HoK3b5-CsYJWbLgTEXKu9g_84ExLB0E';
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let sb = null;
+function makeStubClient() {
+  const err = { message: 'Connection failed — please check your internet and refresh the page.' };
+  const chain = { select(){return chain;}, insert(){return chain;}, update(){return chain;}, delete(){return chain;},
+    eq(){return chain;}, order(){return chain;}, single(){return Promise.resolve({data:null,error:err});},
+    then(res){ return Promise.resolve({data:null,error:err,count:0}).then(res); } };
+  return { from: () => chain };
+}
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = () => resolve(true); s.onerror = () => reject(new Error('failed to load '+src));
+    document.head.appendChild(s);
+  });
+}
+async function ensureSupabaseLib() {
+  if (typeof window.supabase !== 'undefined') return true;
+  const fallbacks = [
+    'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js',
+    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',
+  ];
+  for (const url of fallbacks) {
+    try { await loadScript(url); if (typeof window.supabase !== 'undefined') return true; } catch(e) {}
+  }
+  return false;
+}
 const ADMIN_PASSCODE = 'gisel2026';
 const AMBIANCE = {
   default: { hex:'#D9A123', soft:'#FFF8E3', name:'Default' },
@@ -238,7 +263,7 @@ function bindInfoButtons(c) {
 
 /* ---------- INTRO ---------- */
 function renderIntro(app) {
-  app.appendChild(el(renderTopControls()));
+  app.insertAdjacentHTML('beforeend', renderTopControls());
   bindTopControls(app);
   const introEn = `Hi! I'm Gisel, the owner and nail artist at Natasya Gishelle Nail Art. Working together with you will be amazing! To be able to know you a little more, we decided to open this team application form. Kindly fill in every detail below, and feel free to use Indonesian or English. We will announce privately for further discussion to those who we think will be our perfect partners, hopefully it is you!🤍\n\nLove, Gisel.`;
   const introId = `Hai! Aku Gisel, pemilik dan nail artist di Natasya Gishelle Nail Art. Bekerja sama denganmu pasti akan luar biasa! Untuk bisa lebih mengenalmu, kami membuka formulir lamaran tim ini. Mohon isi setiap detail di bawah, dan boleh pakai Bahasa Indonesia atau Inggris. Kami akan menghubungi secara pribadi untuk diskusi lebih lanjut bagi yang kami rasa cocok menjadi partner terbaik kami, semoga itu kamu!🤍\n\nLove, Gisel.`;
@@ -261,7 +286,7 @@ function renderIntro(app) {
 
 /* ---------- FORM SHELL ---------- */
 function renderForm(app) {
-  app.appendChild(el(renderTopControls()));
+  app.insertAdjacentHTML('beforeend', renderTopControls());
   bindTopControls(app);
   const dots = el(`<div class="steps">${STEPS.map((s,i)=>`<div class="stepdot ${i<=state.step?'done':''}"></div>`).join('')}</div>`);
   app.appendChild(dots);
@@ -674,7 +699,7 @@ async function submitApplication() {
 
 /* ---------- TICKET ---------- */
 function renderTicket(app) {
-  app.appendChild(el(renderTopControls()));
+  app.insertAdjacentHTML('beforeend', renderTopControls());
   bindTopControls(app);
   app.appendChild(el(`<div class="ticket card">
     <div class="eyebrow">${L('Application received','Lamaran diterima')}</div>
@@ -690,7 +715,7 @@ const LIGHT_EMOJI = { red:'🔴', yellow:'🟡', green:'🟢', star:'⭐' };
 function nextLight(current) { const i = LIGHT_STATES.indexOf(current||null); return LIGHT_STATES[(i+1)%LIGHT_STATES.length]; }
 
 function renderAdmin(app) {
-  app.appendChild(el(renderTopControls()));
+  app.insertAdjacentHTML('beforeend', renderTopControls());
   bindTopControls(app);
   if (!state.admin.authed) {
     const wrap = el(`<div class="card">
@@ -841,8 +866,11 @@ document.getElementById('heartBtn').addEventListener('click', () => {
   document.getElementById('heartMenu').classList.toggle('open', state.heartMenuOpen);
 });
 
-(function init() {
+(async function init() {
   applyTheme();
+  const ok = await ensureSupabaseLib();
+  sb = ok ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : makeStubClient();
+  if (!ok) console.warn('Supabase library failed to load from all CDNs — running in offline-safe mode.');
   if (location.hash === '#admin') state.screen = 'admin';
   render();
 })();
