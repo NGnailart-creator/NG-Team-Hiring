@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Team Application — Natasya Gishelle Nail Art</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+* { box-sizing: border-box; }
+:root { --font-display: 'Fraunces', serif; --font-body: 'Inter', sans-serif; --radius: 14px;
+  --bg:#FDF0F4; --surface:#FFFFFF; --surface2:#FBF5F7; --text:#2A2420; --textSec:#8A7A80; --border:#F0E1E6; --accent:#C94A76; --accentBg:#C94A7622; --accentText:#FFFFFF; }
+body.dark { --bg:#211A1D; --surface:#2B2226; --surface2:#332930; --text:#F3EFEA; --textSec:#B9A9AF; --border:#3D323A; --accentText:#211A1D; }
+body { margin:0; font-family:var(--font-body); background:var(--bg); color:var(--text); }
+.container { max-width:480px; margin:0 auto; padding:22px 18px 90px; }
+h1,h2,h3 { font-family:var(--font-display); font-weight:600; margin:0 0 6px; color:var(--text); }
+.eyebrow { font-size:11.5px; letter-spacing:.07em; text-transform:uppercase; color:var(--textSec); margin-bottom:6px; }
+.sub { font-size:13.5px; color:var(--textSec); line-height:1.6; margin:0 0 18px; white-space:pre-line; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px; margin-bottom:14px; }
+.field { margin-bottom:17px; }
+.label { display:block; font-size:13.5px; font-weight:500; margin-bottom:7px; color:var(--text); }
+.hint { font-size:12px; color:var(--textSec); margin-top:5px; line-height:1.5; }
+.req { color:var(--accent); }
+input[type=text],input[type=date],input[type=email],input[type=tel],textarea,select {
+  width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border);
+  background:var(--surface2); color:var(--text); font-family:var(--font-body); font-size:14px; }
+textarea { min-height:74px; resize:vertical; }
+input:focus,textarea:focus,select:focus { outline:none; border-color:var(--accent); }
+.pillrow { display:flex; flex-wrap:wrap; gap:8px; }
+.pill { padding:9px 14px; border-radius:999px; border:1px solid var(--border); background:var(--surface2);
+  font-size:13px; cursor:pointer; color:var(--textSec); user-select:none; }
+.pill.active { border-color:var(--accent); background:var(--accentBg); color:var(--accent); font-weight:500; }
+.check { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface2); cursor:pointer; margin-bottom:8px; }
+.check input { width:18px; height:18px; accent-color:var(--accent); flex-shrink:0; }
+.sliderfield input[type=range] { width:100%; accent-color:var(--accent); }
+.sliderout { font-size:13px; color:var(--accent); font-weight:600; float:right; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:12px 18px; border-radius:999px;
+  border:1px solid var(--border); background:var(--surface2); color:var(--text); font-size:14px; font-weight:500;
+  cursor:pointer; font-family:var(--font-body); }
+.btn-primary { background:var(--accent); color:var(--accentText); border-color:var(--accent); }
+.btn-block { width:100%; }
+.btn-row { display:flex; gap:10px; margin-top:20px; }
+.err { font-size:12px; color:#C94141; margin-top:5px; display:none; }
+.steps { display:flex; gap:5px; margin-bottom:20px; }
+.stepdot { flex:1; height:4px; border-radius:4px; background:var(--border); }
+.stepdot.done { background:var(--accent); }
+.toprow { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:8px; }
+.toggle2 { display:flex; border:1px solid var(--border); border-radius:999px; overflow:hidden; }
+.toggle2 button { border:none; background:var(--surface2); color:var(--textSec); font-size:12px; padding:7px 12px; cursor:pointer; font-family:var(--font-body); }
+.toggle2 button.active { background:var(--accent); color:var(--accentText); }
+.info-btn { display:inline-flex; align-items:center; justify-content:center; width:17px; height:17px; border-radius:50%;
+  background:var(--border); color:var(--textSec); font-size:11px; font-weight:600; cursor:pointer; margin-left:5px; vertical-align:middle; border:none; }
+.info-box { display:none; background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-top:8px; font-size:12.5px; color:var(--textSec); line-height:1.55; }
+.info-box.open { display:block; }
+.info-box a { color:var(--accent); }
+.notebox { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:12px 14px; font-size:12.5px; color:var(--textSec); line-height:1.6; margin-bottom:16px; }
+.section-title { margin-top:2px; }
+.ticket { text-align:center; padding:30px 18px; }
+.ticket .num { font-family:var(--font-display); font-size:38px; color:var(--accent); margin:14px 0 4px; }
+.togglebar { display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border:1px solid var(--border); border-radius:10px; background:var(--surface2); cursor:pointer; margin-bottom:10px; }
+.togglebar span:last-child { color:var(--accent); font-size:13px; font-weight:600; }
+.chev { transition:transform .15s; }
+.chev.open { transform:rotate(180deg); }
+.small { font-size:12px; color:var(--textSec); }
+.statuspill { display:inline-block; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:600; }
+.qarow { padding:7px 0; border-bottom:1px solid var(--border); font-size:13px; }
+.qarow b { color:var(--textSec); font-weight:500; display:block; margin-bottom:2px; font-size:11.5px; }
+.applist-item { border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:10px; background:var(--surface2); cursor:pointer; }
+.heartbtn { position:fixed; bottom:16px; left:16px; width:42px; height:42px; border-radius:50%; border:1px solid var(--border);
+  background:var(--surface); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:18px; color:var(--accent); z-index:60; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+.heartmenu { position:fixed; bottom:64px; left:16px; background:var(--surface); border:1px solid var(--border); border-radius:12px;
+  padding:10px; z-index:61; display:none; flex-direction:column; gap:6px; min-width:200px; box-shadow:0 4px 16px rgba(0,0,0,.12); }
+.heartmenu.open { display:flex; }
+.heartmenu button { text-align:left; }
+.toast { position:fixed; bottom:66px; left:16px; right:16px; max-width:448px; margin:0 auto; background:var(--surface);
+  border:1px solid var(--border); border-radius:12px; padding:12px 16px; font-size:13px; color:var(--text);
+  box-shadow:0 4px 16px rgba(0,0,0,.15); z-index:70; opacity:0; pointer-events:none; transition:opacity .2s; }
+.toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<div id="app" class="container"></div>
+<button id="heartBtn" class="heartbtn" aria-label="Send love">🤍</button>
+<div id="heartMenu" class="heartmenu"></div>
+<script>
+const SUPABASE_URL = 'https://avetybynptepfqmxedfj.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_HoK3b5-CsYJWbLgTEXKu9g_84ExLB0E';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const ADMIN_PASSCODE = 'gisel2026';
+
+const L = (en, id) => state.lang === 'en' ? en : id;
+
+const VALUES = [
+  ['Integrity','Integritas'],['Honesty','Kejujuran'],['Accountability','Tanggung Jawab'],
+  ['Accuracy','Ketelitian'],['Discipline','Kedisiplinan'],['Professionalism','Profesionalisme'],
+  ['Responsiveness','Responsif'],['Clear Communication','Komunikasi yang Jelas'],['Confidentiality','Menjaga Kerahasiaan'],
+  ['Initiative','Inisiatif'],['Problem Solving','Kemampuan Menyelesaikan Masalah'],['Empathy','Empati'],
+  ['Respect','Saling Menghargai'],['Consistency','Konsistensi'],['Reliability','Dapat Diandalkan'],
+  ['Perseverance','Kegigihan / Tidak Mudah Menyerah'],['Adaptability','Kemampuan Beradaptasi'],
+  ['Willingness to Learn','Kemauan untuk Belajar'],
+  ['Enjoy working in a team','Senang bekerja dalam tim'],
+  ['Enjoy working alone','Senang bekerja sendiri'],
+  ['Service Excellence','Memberikan Pelayanan Terbaik'],
+  ['Genuine love for nail art','Kecintaan tulus pada nail art'],
+];
+
+let state = {
+  screen: 'intro', lang: 'en', theme: 'light', step: 0, submitting: false,
+  answers: { nail_experience_type: [] },
+  values: {}, extraOpen: false,
+  refs: [ {name:'',relationship:'',phone:'',told:false}, {name:'',relationship:'',phone:'',told:false} ],
+  openInfo: {},
+  ticketNumber: null, submitted: false, heartMenuOpen: false,
+  admin: { authed:false, pass:'', apps:[], selected:null, loading:false },
+};
+
+const STEPS = ['biodata','education','work','skills','health','character','business','references','closing'];
+const STEP_LABEL = {
+  biodata:['Biodata','Biodata'], education:['Education & Certification','Pendidikan & Sertifikasi'],
+  work:['Work & Availability','Pekerjaan & Ketersediaan'], skills:['Skills & Portfolio','Keahlian & Portofolio'],
+  health:['Health','Kesehatan'], character:['Character & Integrity','Karakter & Integritas'],
+  business:['Business Terms','Ketentuan Kerja'], references:['References','Referensi'], closing:['Last Questions','Pertanyaan Terakhir'],
+};
+
+function applyTheme() { document.body.classList.toggle('dark', state.theme === 'dark'); }
+function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; }
+function esc(s) { return (s===undefined||s===null) ? '' : String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function showToast(msg, ms) {
+  ms = ms || 3200;
+  let t = document.getElementById('appToast');
+  if (!t) { t = document.createElement('div'); t.id = 'appToast'; t.className = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+function render() {
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+  if (state.screen === 'intro') renderIntro(app);
+  else if (state.screen === 'form') renderForm(app);
+  else if (state.screen === 'ticket') renderTicket(app);
+  else if (state.screen === 'admin') renderAdmin(app);
+  renderHeartUI();
+  window.scrollTo(0,0);
+}
+
+function renderHeartUI() {
+  const menu = document.getElementById('heartMenu');
+  menu.innerHTML = `
+    <button class="btn" id="sendHeartBtn">🤍 ${L('Send a heart to admin','Kirim hati ke admin')}</button>
+    <button class="btn" id="goAdminBtn">${L('Admin page','Halaman admin')}</button>
+    <button class="btn" id="closeHeartBtn">${L('Cancel','Batal')}</button>
+  `;
+  menu.classList.toggle('open', state.heartMenuOpen);
+  menu.querySelector('#sendHeartBtn').addEventListener('click', sendHeart);
+  menu.querySelector('#goAdminBtn').addEventListener('click', () => { state.heartMenuOpen=false; state.screen='admin'; render(); });
+  menu.querySelector('#closeHeartBtn').addEventListener('click', () => { state.heartMenuOpen=false; menu.classList.remove('open'); });
+}
+
+async function sendHeart() {
+  const menu = document.getElementById('heartMenu');
+  if (!state.submitted) {
+    showToast(L('Please complete and submit your application first — then come back to send a heart! 🤍','Selesaikan dan kirim lamaranmu dulu — lalu kembali untuk kirim hati! 🤍'));
+    state.heartMenuOpen=false; menu.classList.remove('open');
+    return;
+  }
+  try { await sb.from('na_hearts').insert({ name: state.answers.name || null }); showToast(L('Heart sent! 🤍','Hati terkirim! 🤍')); }
+  catch(e) { console.error(e); }
+  state.heartMenuOpen=false; menu.classList.remove('open');
+}
+
+function renderTopControls() {
+  return `<div class="toprow">
+    <div class="toggle2" id="langToggle">
+      <button data-v="en" class="${state.lang==='en'?'active':''}">EN</button>
+      <button data-v="id" class="${state.lang==='id'?'active':''}">ID</button>
+    </div>
+    <div class="toggle2" id="themeToggle">
+      <button data-v="light" class="${state.theme==='light'?'active':''}">☀</button>
+      <button data-v="dark" class="${state.theme==='dark'?'active':''}">☾</button>
+    </div>
+  </div>`;
+}
+function bindTopControls(c) {
+  c.querySelector('#langToggle').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return; state.lang=b.dataset.v; render(); });
+  c.querySelector('#themeToggle').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return; state.theme=b.dataset.v; applyTheme(); render(); });
+}
+
+function infoBtn(key) {
+  return `<button type="button" class="info-btn" data-info="${key}">i</button>`;
+}
+function infoBox(key, html) {
+  return `<div class="info-box ${state.openInfo[key]?'open':''}" id="info-${key}">${html}</div>`;
+}
+function bindInfoButtons(c) {
+  c.querySelectorAll('[data-info]').forEach(b => {
+    b.addEventListener('click', () => {
+      const k = b.dataset.info;
+      state.openInfo[k] = !state.openInfo[k];
+      const box = c.querySelector('#info-'+k);
+      if (box) box.classList.toggle('open', state.openInfo[k]);
+    });
+  });
+}
+
+/* ---------- INTRO ---------- */
+function renderIntro(app) {
+  app.appendChild(el(renderTopControls()));
+  bindTopControls(app);
+  const introEn = `Hi! I'm Gisel, the owner and nail artist at Natasya Gishelle Nail Art. Working together with you will be amazing! To be able to know you a little more, we decided to open this team application form. Kindly fill in every detail below, and feel free to use Indonesian or English. We will announce privately for further discussion to those who we think will be our perfect partners, hopefully it is you!🤍\n\nLove, Gisel.`;
+  const introId = `Hai! Aku Gisel, pemilik dan nail artist di Natasya Gishelle Nail Art. Bekerja sama denganmu pasti akan luar biasa! Untuk bisa lebih mengenalmu, kami membuka formulir lamaran tim ini. Mohon isi setiap detail di bawah, dan boleh pakai Bahasa Indonesia atau Inggris. Kami akan menghubungi secara pribadi untuk diskusi lebih lanjut bagi yang kami rasa cocok menjadi partner terbaik kami, semoga itu kamu!🤍\n\nLove, Gisel.`;
+  const wrap = el(`<div>
+    <div class="eyebrow">${L('Team Application','Formulir Tim')}</div>
+    <h1>${L('Natasya Gishelle Nail Art','Natasya Gishelle Nail Art')}</h1>
+    <p class="sub">${esc(L(introEn, introId))}</p>
+    <div class="notebox">
+      🔒 ${L('Everything you share here is private and confidential. We won\'t share your answers with anyone else without your permission.', 'Semua yang kamu bagikan di sini bersifat pribadi dan rahasia. Kami tidak akan membagikan jawabanmu ke pihak lain tanpa izinmu.')}
+    </div>
+    <label class="check"><input type="checkbox" id="consentShare" ${state.answers.consent_share?'checked':''}>
+      <span style="font-size:13px;">${L('I agree that my profile can be shared with other business owners/employers looking for a nail artist in the future (optional).','Saya setuju profil saya dapat dibagikan ke pemilik usaha/pemberi kerja lain yang mencari nail artist di masa depan (opsional).')}</span>
+    </label>
+    <button class="btn btn-primary btn-block" id="startBtn" style="margin-top:16px;">${L('Start application','Mulai lamaran')}</button>
+  </div>`);
+  app.appendChild(wrap);
+  wrap.querySelector('#consentShare').addEventListener('change', e => state.answers.consent_share = e.target.checked);
+  wrap.querySelector('#startBtn').addEventListener('click', () => { state.screen='form'; state.step=0; render(); });
+}
+
+/* ---------- FORM SHELL ---------- */
+function renderForm(app) {
+  app.appendChild(el(renderTopControls()));
+  bindTopControls(app);
+  const dots = el(`<div class="steps">${STEPS.map((s,i)=>`<div class="stepdot ${i<=state.step?'done':''}"></div>`).join('')}</div>`);
+  app.appendChild(dots);
+  const key = STEPS[state.step];
+  const head = el(`<div><div class="eyebrow">${L('Step','Langkah')} ${state.step+1} / ${STEPS.length}</div><h2 class="section-title">${L(STEP_LABEL[key][0], STEP_LABEL[key][1])}</h2></div>`);
+  app.appendChild(head);
+  const body = el(`<div class="card"></div>`);
+  app.appendChild(body);
+  const renderers = { biodata:renderBiodata, education:renderEducation, work:renderWork, skills:renderSkills, health:renderHealth, character:renderCharacter, business:renderBusiness, references:renderReferences, closing:renderClosing };
+  renderers[key](body);
+  bindInfoButtons(body);
+
+  const nav = el(`<div class="btn-row">
+    <button class="btn" id="backBtn">${L('Back','Kembali')}</button>
+    <button class="btn btn-primary btn-block" id="nextBtn">${state.step===STEPS.length-1?L('Submit application','Kirim lamaran'):L('Continue','Lanjut')}</button>
+  </div>`);
+  app.appendChild(nav);
+  nav.querySelector('#backBtn').addEventListener('click', () => {
+    if (state.step>0) { state.step--; } else { state.screen = 'intro'; }
+    render();
+  });
+  nav.querySelector('#nextBtn').addEventListener('click', () => onNext(key));
+}
+
+function textField(id, labelEn, labelId, opts={}) {
+  const v = state.answers[id] || '';
+  const type = opts.type || 'text';
+  const req = opts.required !== false;
+  const infoKey = opts.infoKey;
+  const tag = type==='textarea' ? `<textarea id="f-${id}">${esc(v)}</textarea>` : `<input type="${type}" id="f-${id}" value="${esc(v)}">`;
+  return `<div class="field">
+    <label class="label">${L(labelEn,labelId)} ${req?'<span class="req">*</span>':'<span class="small">('+L('optional','opsional')+')</span>'}${infoKey?infoBtn(infoKey):''}</label>
+    ${tag}
+    <div class="err" id="err-${id}">${L('This field is needed before continuing.','Bagian ini perlu diisi sebelum lanjut.')}</div>
+  </div>`;
+}
+function bindText(c, id) {
+  const e = c.querySelector('#f-'+id); if (!e) return;
+  e.addEventListener('input', () => { state.answers[id] = e.value; clearErr(c,id); });
+}
+function radioField(id, labelEn, labelId, choices, opts={}) {
+  const v = state.answers[id];
+  const req = opts.required !== false;
+  return `<div class="field">
+    <label class="label">${L(labelEn,labelId)} ${req?'<span class="req">*</span>':'<span class="small">('+L('optional','opsional')+')</span>'}</label>
+    <div class="pillrow" id="f-${id}">${choices.map(ch=>`<div class="pill ${v===ch[0]?'active':''}" data-v="${ch[0]}">${L(ch[0],ch[1])}</div>`).join('')}</div>
+    <div class="err" id="err-${id}">${L('Please choose one option.','Pilih salah satu opsi.')}</div>
+  </div>`;
+}
+function bindRadio(c, id) {
+  const e = c.querySelector('#f-'+id); if (!e) return;
+  e.addEventListener('click', ev => {
+    const p = ev.target.closest('.pill'); if (!p) return;
+    state.answers[id] = p.dataset.v;
+    e.querySelectorAll('.pill').forEach(x=>x.classList.toggle('active', x===p));
+    clearErr(c,id); render();
+  });
+}
+function checkField(id, labelEn, labelId) {
+  const v = !!state.answers[id];
+  return `<label class="check"><input type="checkbox" id="f-${id}" ${v?'checked':''}><span style="font-size:13.5px;">${L(labelEn,labelId)}</span></label>`;
+}
+function bindCheck(c, id) {
+  const e = c.querySelector('#f-'+id); if (!e) return;
+  e.addEventListener('change', () => { state.answers[id] = e.checked; });
+}
+function clearErr(c, id) { const e = c.querySelector('#err-'+id); if (e) e.style.display='none'; }
+
+/* ---------- BIODATA ---------- */
+function renderBiodata(body) {
+  body.innerHTML = `
+    ${textField('name','Full name','Nama lengkap')}
+    <div class="field">
+      <label class="label">${L('Home address','Alamat rumah')} <span class="req">*</span>${infoBtn('addr')}</label>
+      <textarea id="f-address">${esc(state.answers.address||'')}</textarea>
+      ${infoBox('addr', L('Our studio is located in Bandung Barat, Jl. Cipedes Tengah. Living close to this area matters a lot — if you live far, transportation costs can add up quickly since we don\'t cover transportation.','Studio kami berlokasi di Bandung Barat, Jl. Cipedes Tengah. Tinggal dekat area ini sangat penting — jika kamu tinggal jauh, biaya transportasi bisa cukup besar karena kami tidak menanggung biaya transportasi.'))}
+      <div class="err" id="err-address">${L('This field is needed before continuing.','Bagian ini perlu diisi sebelum lanjut.')}</div>
+    </div>
+    ${radioField('has_motorcycle','Do you have your own motorcycle?','Apakah kamu punya motor sendiri?', [['Yes','Ya'],['No','Tidak']])}
+    <div class="hint" style="margin-top:-10px; margin-bottom:16px;">${L('Note: studio parking is outdoor only and limited in space. It\'s completely fine either way — having your own motorcycle you\'re comfortable parking outdoors, being dropped off, or getting here by public transportation all work.','Catatan: parkir studio hanya di luar ruangan dan ruangnya terbatas. Semua caranya tidak masalah — punya motor sendiri yang nyaman diparkir di luar, diantar, atau naik transportasi umum semuanya baik-baik saja.')}</div>
+    ${textField('phone','Phone / WhatsApp number','Nomor HP / WhatsApp')}
+    ${textField('birthdate','Birthdate','Tanggal lahir',{type:'date'})}
+    ${textField('city','Currently living in (city)','Domisili saat ini (kota)')}
+    ${textField('email','Email','Email',{type:'email'})}
+    ${textField('instagram','Instagram account','Akun Instagram')}
+    ${radioField('contact_pref','Preferred contact method','Cara komunikasi yang disukai',[['WhatsApp','WhatsApp'],['Instagram DM','DM Instagram']])}
+    <div class="field">
+      <label class="label">MBTI ${infoBtn('mbti')}<span class="small">(${L('optional','opsional')})</span></label>
+      <input type="text" id="f-mbti" value="${esc(state.answers.mbti||'')}" placeholder="${L('e.g. INFP, or paste your result link','contoh: INFP, atau tempel link hasil tesmu')}">
+      ${infoBox('mbti', L('This is just a fun way for me to see if you\'d fit well with the team — not required, and never a burden. If you feel like it, it\'s a bonus point! You can also include your full personality report in your Google Drive folder later. Confidential, used for hiring purposes only. Test yourself here: <a href="https://www.16personalities.com/id/tes-kepribadian" target="_blank">16personalities.com</a>','Ini hanya cara menyenangkan buat aku melihat kecocokanmu dengan tim — tidak wajib, dan tidak akan memberatkan. Kalau kamu mau isi, ini jadi nilai plus! Kamu juga bisa sertakan laporan kepribadian lengkapmu di folder Google Drive nanti. Rahasia, hanya untuk kebutuhan rekrutmen. Tes di sini: <a href="https://www.16personalities.com/id/tes-kepribadian" target="_blank">16personalities.com</a>'))}
+    </div>
+  `;
+  ['name','address','phone','birthdate','city','email','instagram','mbti'].forEach(id=>bindText(body,id));
+  bindRadio(body,'has_motorcycle'); bindRadio(body,'contact_pref');
+}
+
+/* ---------- EDUCATION ---------- */
+function renderEducation(body) {
+  const cert = state.answers.certification_status;
+  body.innerHTML = `
+    ${radioField('education_level','Last education level','Pendidikan terakhir',[['High School','SMA/SMK'],['University','Universitas'],['Other','Lainnya']])}
+    ${textField('school','School / university name','Nama sekolah / universitas',{required:false})}
+    <div class="field">
+      <label class="label">${L('Are you a certified nail artist?','Apakah kamu nail artist bersertifikat?')} <span class="req">*</span>${infoBtn('cert')}</label>
+      ${infoBox('cert', L('Certification isn\'t required — but it does help me get to know you better, whichever path you\'ve taken.','Sertifikasi tidak wajib — tapi membantu aku lebih mengenalmu, apa pun jalur yang kamu tempuh.'))}
+      <div class="pillrow" id="f-certification_status">
+        ${[['Yes, certified','Ya, bersertifikat'],['No, self-taught','Tidak, otodidak'],['Not yet, but I\'m open to certification','Belum, tapi terbuka untuk sertifikasi'],['I haven\'t learned nail art yet','Saya belum pernah belajar nail art']]
+          .map(ch=>`<div class="pill ${cert===ch[0]?'active':''}" data-v="${esc(ch[0])}">${L(ch[0],ch[1])}</div>`).join('')}
+      </div>
+      <div class="err" id="err-certification_status">${L('Please choose one option.','Pilih salah satu opsi.')}</div>
+    </div>
+    <div id="certFollowup"></div>
+  `;
+  bindRadio(body,'education_level'); bindText(body,'school');
+  const rEl = body.querySelector('#f-certification_status');
+  rEl.addEventListener('click', ev => {
+    const p = ev.target.closest('.pill'); if (!p) return;
+    state.answers.certification_status = p.dataset.v;
+    render();
+  });
+  const fu = body.querySelector('#certFollowup');
+  if (cert === 'Yes, certified') {
+    fu.innerHTML = textField('certification_detail','Which certification, and from where?','Sertifikasi apa, dan dari mana?',{type:'textarea'});
+  } else if (cert === 'No, self-taught' || cert === "Not yet, but I'm open to certification") {
+    fu.innerHTML = textField('self_taught_method','How did you usually learn (Instagram, trial & error, mentor, etc.), and why did you choose that path over certification?','Biasanya belajar dari mana (Instagram, coba-coba sendiri, mentor, dll.), dan kenapa kamu memilih jalur itu dibanding sertifikasi?',{type:'textarea'});
+  } else if (cert === "I haven't learned nail art yet") {
+    fu.innerHTML = `
+      <div class="notebox">${L('Being honest here: not having nail art experience does put you at a slight disadvantage compared to other applicants. But I\'m happy to teach anyone, whether you\'re certified, self-taught, or starting from zero.','Sejujurnya: belum punya pengalaman nail art memang membuatmu sedikit kurang unggul dibanding pelamar lain. Tapi aku senang mengajari siapa pun, baik yang bersertifikat, otodidak, maupun yang mulai dari nol.')}</div>
+      ${textField('beginner_reason','Why do you think nail art is still a good fit for you?','Menurutmu kenapa nail art tetap cocok untukmu?',{type:'textarea'})}
+      ${textField('beginner_art_background','What kind of art or creative work do you make? Please describe.','Karya seni atau kreatif seperti apa yang kamu buat? Tolong jelaskan.',{type:'textarea'})}
+    `;
+  }
+  ['certification_detail','self_taught_method','beginner_reason','beginner_art_background'].forEach(id=>bindText(body,id));
+}
+
+/* ---------- WORK ---------- */
+function renderWork(body) {
+  const wantsFT = state.answers.wants_fulltime;
+  const willingSupport = state.answers.willing_support_tasks;
+  const types = [['Home studio','Home studio'],['Press-on nail business','Bisnis press-on nail'],['Salon / freelance under someone else','Salon / freelance di bawah orang lain'],['Other','Lainnya']];
+  body.innerHTML = `
+    ${radioField('working_status','Current working status','Status pekerjaan saat ini',[['Unemployed','Belum bekerja'],['Running a business','Punya usaha sendiri'],['Employed full-time','Bekerja penuh waktu'],['Employed part-time','Bekerja paruh waktu']])}
+    <div class="field">
+      <label class="label">${L('Which days & hours are you available?','Hari & jam berapa kamu tersedia?')} <span class="req">*</span></label>
+      <textarea id="f-available_days_hours">${esc(state.answers.available_days_hours||'')}</textarea>
+      <div class="hint">${L('Our sessions currently start as early as 8am, with the latest booking starting at 4pm.','Sesi kami saat ini mulai paling pagi jam 8, dan booking paling akhir mulai jam 4 sore.')}</div>
+      <div class="err" id="err-available_days_hours">${L('This field is needed before continuing.','Bagian ini perlu diisi sebelum lanjut.')}</div>
+    </div>
+    <div class="field">
+      <label class="label">${L('Typical service duration','Durasi layanan biasanya')} <span class="small">(${L('optional','opsional')})</span></label>
+      <div style="display:flex; gap:10px;">
+        <div style="flex:1;">
+          <div class="hint" style="margin:0 0 5px;">${L('Shortest (hours)','Tersingkat (jam)')}</div>
+          <input type="text" id="f-service_duration_min" value="${esc(state.answers.service_duration_min||'')}" placeholder="1">
+        </div>
+        <div style="flex:1;">
+          <div class="hint" style="margin:0 0 5px;">${L('Longest (hours)','Terlama (jam)')}</div>
+          <input type="text" id="f-service_duration_max" value="${esc(state.answers.service_duration_max||'')}" placeholder="4">
+        </div>
+      </div>
+      <div class="hint">${L('Please answer in hours (e.g. 1–4 hours). Not sure? Totally fine to leave blank.','Mohon isi dalam satuan jam (misalnya 1–4 jam). Belum tahu? Tidak masalah dikosongkan.')}</div>
+    </div>
+    ${textField('notice_period','If currently working, how soon could you start?','Jika sedang bekerja, kapan bisa mulai?',{required:false})}
+    <div class="field">
+      <label class="label">${L('Your nail art experience so far','Pengalaman nail art kamu sejauh ini')} <span class="req">*</span></label>
+      <div id="f-nail_experience_type">${types.map(t=>`<label class="check"><input type="checkbox" data-v="${esc(t[0])}" ${state.answers.nail_experience_type.includes(t[0])?'checked':''}><span style="font-size:13.5px;">${L(t[0],t[1])}</span></label>`).join('')}</div>
+      <div class="err" id="err-nail_experience_type">${L('Please select at least one.','Pilih setidaknya satu.')}</div>
+    </div>
+    ${textField('previous_income','Your income from that previous nail-related work','Penghasilan kamu dari pekerjaan nail sebelumnya',{infoKey:'income'})}
+    ${infoBox('income', L('This is only for me to judge whether this role is genuinely a good fit for you — I don\'t want to underpay you, but I also need to know what I\'m able to offer.','Ini hanya supaya aku bisa menilai apakah peran ini benar-benar cocok untukmu — aku tidak mau membayarmu terlalu rendah, tapi juga perlu tahu apa yang bisa aku tawarkan.'))}
+    ${textField('other_job_exp','Any other job experience worth mentioning?','Pengalaman kerja lain yang ingin disebutkan?',{required:false, type:'textarea'})}
+    ${radioField('wants_fulltime','Are you looking for full-time work?','Apakah kamu mencari pekerjaan penuh waktu?',[['Yes','Ya'],['No','Tidak']])}
+    <div id="ftFollowup"></div>
+  `;
+  bindRadio(body,'working_status'); bindText(body,'available_days_hours');
+  bindText(body,'service_duration_min'); bindText(body,'service_duration_max');
+  bindText(body,'notice_period'); bindText(body,'previous_income'); bindText(body,'other_job_exp');
+  body.querySelector('#f-nail_experience_type').addEventListener('change', e => {
+    const cb = e.target.closest('input'); if (!cb) return;
+    const arr = state.answers.nail_experience_type;
+    if (cb.checked) { if (!arr.includes(cb.dataset.v)) arr.push(cb.dataset.v); }
+    else { state.answers.nail_experience_type = arr.filter(x=>x!==cb.dataset.v); }
+    clearErr(body,'nail_experience_type');
+  });
+  bindRadio(body,'wants_fulltime');
+  const fu = body.querySelector('#ftFollowup');
+  if (wantsFT === 'Yes') {
+    fu.innerHTML = radioField('willing_support_tasks','Are you willing to help with small supporting tasks too, like cleaning and preparing tools?','Apakah kamu bersedia membantu tugas pendukung kecil juga, seperti membersihkan dan menyiapkan alat?',[['Yes','Ya'],['No','Tidak']]) + `<div id="feeFollowup"></div>`;
+    bindRadio(fu,'willing_support_tasks');
+    if (willingSupport === 'Yes') {
+      fu.querySelector('#feeFollowup').innerHTML =
+        textField('support_task_fee','What fee do you think would be fair for these supporting tasks?','Menurutmu berapa fee yang adil untuk tugas pendukung ini?') +
+        textField('support_task_fee_reason','Why do you think that\'s a fair amount?','Kenapa menurutmu itu jumlah yang adil?',{type:'textarea'});
+      bindText(fu,'support_task_fee'); bindText(fu,'support_task_fee_reason');
+    }
+  }
+}
+
+/* ---------- SKILLS ---------- */
+function renderSkills(body) {
+  body.innerHTML = `
+    <div class="field">
+      <label class="label">${L('Additional skills','Keahlian tambahan')}</label>
+      <div class="hint" style="margin-bottom:10px;">${L('Hand experience is our basic need. Feet experience, callus treatment, and foot massage are all bonus points — having both hands and feet experience is ideal.','Pengalaman tangan adalah kebutuhan dasar kami. Pengalaman kaki, perawatan kapalan, dan pijat kaki adalah nilai tambah — memiliki pengalaman tangan dan kaki sekaligus itu ideal.')}</div>
+      ${checkField('feet_experience','Feet experience','Pengalaman kaki')}
+      ${checkField('callus_treatment','Callus treatment experience','Pengalaman perawatan kapalan')}
+      ${checkField('foot_massage','Foot massage','Pijat kaki')}
+    </div>
+    <div class="field">
+      <label class="label">${L('Google Drive portfolio link','Link portofolio Google Drive')} <span class="req">*</span>${infoBtn('drive')}</label>
+      <input type="text" id="f-drive_link" value="${esc(state.answers.drive_link||'')}" placeholder="https://drive.google.com/...">
+      ${infoBox('drive', L('Please make your own folder and share the link. We\'d love to see: your nail art photos, screenshots of how you communicate with clients, proof of your past income (a screenshot or booking record is fine), and your MBTI report if you have one. Feel free to add anything else you think shows your value — just please avoid adding things unrelated to your application, since a cluttered folder makes it harder for me to review.','Silakan buat folder sendiri dan bagikan linknya. Kami ingin melihat: foto hasil nail art kamu, screenshot cara kamu berkomunikasi dengan klien, bukti penghasilan sebelumnya (screenshot atau catatan booking juga boleh), dan laporan MBTI kalau ada. Boleh tambahkan hal lain yang menurutmu menunjukkan nilai dirimu — tapi mohon hindari menambahkan hal yang tidak relevan, karena folder yang berantakan membuatnya sulit aku tinjau.'))}
+      <div class="err" id="err-drive_link">${L('This field is needed before continuing.','Bagian ini perlu diisi sebelum lanjut.')}</div>
+    </div>
+    <div class="notebox">${L('Rate honestly — there\'s no right or wrong answer here, this just helps me understand you better.','Jawab dengan jujur — tidak ada jawaban benar atau salah di sini, ini hanya membantu aku lebih memahamimu.')}</div>
+    <div id="valuesWrap"></div>
+  `;
+  bindCheck(body,'feet_experience'); bindCheck(body,'callus_treatment'); bindCheck(body,'foot_massage');
+  bindText(body,'drive_link');
+  const vw = body.querySelector('#valuesWrap');
+  vw.innerHTML = VALUES.map((v,i) => {
+    const id = 'val_'+i;
+    const val = state.values[id] || 3;
+    return `<div class="field sliderfield">
+      <label class="label">${L(v[0],v[1])}</label><span class="sliderout" id="out-${id}">${val}</span>
+      <input type="range" min="1" max="5" step="1" value="${val}" id="f-${id}">
+    </div>`;
+  }).join('');
+  VALUES.forEach((v,i) => {
+    const id = 'val_'+i;
+    if (state.values[id] === undefined) state.values[id] = 3;
+    const e = vw.querySelector('#f-'+id);
+    e.addEventListener('input', () => { state.values[id] = parseInt(e.value,10); vw.querySelector('#out-'+id).textContent = e.value; });
+  });
+}
+
+/* ---------- HEALTH ---------- */
+function renderHealth(body) {
+  const v = state.answers.health_rating || 3;
+  body.innerHTML = `
+    <div class="notebox">${L('Nail art demands good stamina — sessions can run 1 to 4 hours per client, and most of the work is done sitting. Please answer honestly.','Nail art membutuhkan stamina yang baik — sesi bisa berlangsung 1 sampai 4 jam per klien, dan sebagian besar pekerjaan dilakukan sambil duduk. Mohon jawab dengan jujur.')}</div>
+    <div class="field sliderfield">
+      <label class="label">${L('How healthy would you rate yourself, 1–5?','Seberapa sehat kamu menilai dirimu, 1–5?')} <span class="req">*</span></label>
+      <span class="sliderout" id="out-health_rating">${v}</span>
+      <input type="range" min="1" max="5" step="1" value="${v}" id="f-health_rating">
+    </div>
+    ${textField('health_condition','Tell me about your health condition, and whether you feel able to sit and work for 1–4 hours per client.','Ceritakan kondisi kesehatanmu, dan apakah kamu merasa mampu duduk dan bekerja 1–4 jam per klien.',{type:'textarea'})}
+  `;
+  if (state.answers.health_rating === undefined) state.answers.health_rating = 3;
+  const e = body.querySelector('#f-health_rating');
+  e.addEventListener('input', () => { state.answers.health_rating = parseInt(e.value,10); body.querySelector('#out-health_rating').textContent = e.value; });
+  bindText(body,'health_condition');
+}
+
+/* ---------- CHARACTER ---------- */
+function renderCharacter(body) {
+  body.innerHTML = `
+    ${textField('problem_handling','How do you usually handle problems?','Biasanya bagaimana kamu menghadapi masalah?',{type:'textarea'})}
+    ${textField('emotional_stability','Would you describe yourself as emotionally steady, or more moody? Tell me more.','Apakah kamu merasa emosimu stabil, atau cenderung moody? Ceritakan lebih lanjut.',{type:'textarea'})}
+    ${textField('teammate_mistake','If a teammate did something wrong and the owner didn\'t notice, what would you do?','Jika rekan tim melakukan kesalahan dan pemilik tidak menyadarinya, apa yang akan kamu lakukan?',{type:'textarea'})}
+    ${textField('confidentiality','If someone asked you private things about the owner or the team, would you keep it confidential?','Jika seseorang bertanya hal pribadi tentang pemilik atau tim, apakah kamu akan menjaganya tetap rahasia?',{type:'textarea'})}
+    ${textField('growth_goal','If you care about your own growth, what skill or quality do you think is best for you to develop? Please answer honestly — I genuinely care about your growth too, and will help where I can.','Kalau kamu peduli pada perkembangan dirimu, keahlian atau sifat apa yang menurutmu paling perlu kamu kembangkan? Jawablah dengan jujur — aku juga sungguh peduli pada perkembanganmu, dan akan membantu semampuku.',{type:'textarea'})}
+    <div class="togglebar" id="extraToggle"><span>${L('Want to share more about yourself? (optional)','Mau berbagi lebih tentang dirimu? (opsional)')}</span><span class="chev ${state.extraOpen?'open':''}">▾</span></div>
+    <div id="extraWrap"></div>
+  `;
+  ['problem_handling','emotional_stability','teammate_mistake','confidentiality','growth_goal'].forEach(id=>bindText(body,id));
+  body.querySelector('#extraToggle').addEventListener('click', () => { state.extraOpen = !state.extraOpen; render(); });
+  if (state.extraOpen) {
+    const ew = body.querySelector('#extraWrap');
+    const qs = [
+      ['extra_learning','How much do you love learning?','Seberapa besar kamu suka belajar?'],
+      ['extra_helping','Do you love helping others and making people feel happy?','Apakah kamu suka membantu orang lain dan membuat orang bahagia?'],
+      ['extra_listener_talker','Would you say you\'re more of a good listener, or a good talker?','Menurutmu kamu lebih pendengar yang baik, atau pembicara yang baik?'],
+      ['extra_tidy','Do you like to tidy up? Do you consider your workspace clean and organized?','Apakah kamu suka merapikan? Apakah ruang kerjamu biasanya rapi dan bersih?'],
+      ['extra_gossip_join','If you hear people gossiping, do you join in, or stay silent?','Jika mendengar orang bergosip, apakah kamu ikut, atau diam saja?'],
+      ['extra_gossip_like','Do you generally enjoy gossiping, or avoid it?','Apakah kamu umumnya suka bergosip, atau menghindarinya?'],
+      ['extra_positive_negative','Would you consider yourself a positive or a negative person?','Menurutmu kamu orang yang positif atau negatif?'],
+      ['extra_judge_objective','Do you frequently judge people by appearance or how they talk, or do you try to stay objective?','Apakah kamu sering menilai orang dari penampilan atau cara bicaranya, atau berusaha tetap objektif?'],
+    ];
+    ew.innerHTML = `<div class="hint" style="margin-bottom:14px;">${L('All optional — just a bonus way for me to know you better.','Semua opsional — hanya cara tambahan supaya aku lebih mengenalmu.')}</div>` +
+      qs.map(q => textField(q[0], q[1], q[2], {required:false, type:'textarea'})).join('');
+    qs.forEach(q=>bindText(ew,q[0]));
+  }
+}
+
+/* ---------- BUSINESS ---------- */
+function renderBusiness(body) {
+  const contract = state.answers.willing_contract;
+  body.innerHTML = `
+    ${radioField('exclusivity_agree','Do you agree to close any other nail art income sources and work only under our company?','Apakah kamu setuju menutup sumber penghasilan nail art lain dan hanya bekerja di bawah perusahaan kami?',[['Yes','Ya'],['No','Tidak']])}
+    ${textField('exclusivity_concern','Any concerns about this you\'d like to share?','Ada kekhawatiran yang ingin kamu sampaikan soal ini?',{required:false, type:'textarea'})}
+    <div class="notebox">${L('Good news: studio location, electricity, products, and tools are all covered — so your commission is essentially clean profit, aside from transportation, which isn\'t covered. If you have your own tools you prefer working with, you\'re welcome to bring those too, whichever is more efficient for you.','Kabar baik: lokasi studio, listrik, produk, dan alat semuanya ditanggung — jadi komisimu pada dasarnya adalah keuntungan bersih, kecuali transportasi yang tidak ditanggung. Jika kamu punya alat sendiri yang lebih kamu sukai, kamu boleh membawanya juga, mana pun yang lebih efisien untukmu.')}</div>
+    ${radioField('willing_free_training','Are you willing to be trained for free after signing the contract?','Apakah kamu bersedia dilatih secara gratis setelah menandatangani kontrak?',[['Yes','Ya'],['No','Tidak']])}
+    ${radioField('willing_contract','Are you willing to sign a contract?','Apakah kamu bersedia menandatangani kontrak?',[['Yes','Ya'],['No','Tidak']])}
+    <div id="contractFollowup"></div>
+    ${textField('commission_percent','What commission percentage do you think is fair for you as a nail artist?','Berapa persen komisi yang menurutmu adil untukmu sebagai nail artist?')}
+  `;
+  bindRadio(body,'exclusivity_agree'); bindText(body,'exclusivity_concern');
+  bindRadio(body,'willing_free_training'); bindRadio(body,'willing_contract');
+  bindText(body,'commission_percent');
+  const fu = body.querySelector('#contractFollowup');
+  if (contract === 'Yes') {
+    fu.innerHTML = radioField('contract_length','How long do you prefer the contract to be?','Berapa lama kamu ingin durasi kontraknya?',[['1 year','1 tahun'],['2 years','2 tahun'],['Other','Lainnya']]);
+    bindRadio(fu,'contract_length');
+    if (state.answers.contract_length === 'Other') {
+      fu.innerHTML += textField('contract_length_other','Please specify (e.g. "6 months")','Mohon sebutkan (misalnya "6 bulan")');
+      bindText(fu,'contract_length_other');
+    }
+  }
+}
+
+/* ---------- REFERENCES ---------- */
+function renderReferences(body) {
+  function refBlock(i, optional) {
+    const r = state.refs[i];
+    return `<div class="card" style="background:var(--surface2); margin-bottom:12px;">
+      <div class="label">${L('Reference','Referensi')} ${i+1} ${optional?`<span class="small">(${L('optional','opsional')})</span>`:'<span class="req">*</span>'}</div>
+      <div class="field"><label class="label">${L('Name','Nama')}</label><input type="text" id="ref${i}-name" value="${esc(r.name)}"></div>
+      <div class="field"><label class="label">${L('Relationship to you (e.g. former boss, coworker, or a friend if you haven\'t worked before)','Hubungan dengan kamu (misalnya mantan atasan, rekan kerja, atau teman jika belum pernah bekerja)')}</label><input type="text" id="ref${i}-rel" value="${esc(r.relationship)}"></div>
+      <div class="field"><label class="label">${L('Phone number','Nomor telepon')}</label><input type="text" id="ref${i}-phone" value="${esc(r.phone)}"></div>
+      <label class="check"><input type="checkbox" id="ref${i}-told" ${r.told?'checked':''}><span style="font-size:13px;">${L('I\'ve told this person I may contact them / that Natasya Gishelle Nail Art may reach out.','Saya sudah memberi tahu orang ini bahwa saya / Natasya Gishelle Nail Art mungkin akan menghubunginya.')}</span></label>
+    </div>`;
+  }
+  body.innerHTML = `<div class="notebox">${L('A reference is someone who can vouch for you — a former boss, coworker, or friend who knows your work and character well enough to give us an honest, good testimonial if we reach out to them.','Referensi adalah seseorang yang bisa memberikan testimoni tentang dirimu — mantan atasan, rekan kerja, atau teman yang cukup mengenal kerja dan karaktermu untuk memberi kami testimoni yang jujur dan baik jika kami menghubunginya.')}</div>` +
+    refBlock(0,false) + refBlock(1,true) +
+    `<div class="err" id="err-refs" style="display:none;">${L('Please add at least one reference with name, phone, and confirmation.','Tambahkan setidaknya satu referensi dengan nama, telepon, dan konfirmasi.')}</div>`;
+  [0,1].forEach(i => {
+    body.querySelector(`#ref${i}-name`).addEventListener('input', e=>state.refs[i].name=e.target.value);
+    body.querySelector(`#ref${i}-rel`).addEventListener('input', e=>state.refs[i].relationship=e.target.value);
+    body.querySelector(`#ref${i}-phone`).addEventListener('input', e=>state.refs[i].phone=e.target.value);
+    body.querySelector(`#ref${i}-told`).addEventListener('change', e=>state.refs[i].told=e.target.checked);
+  });
+}
+
+/* ---------- CLOSING ---------- */
+function renderClosing(body) {
+  body.innerHTML = `
+    ${textField('future_opportunities','If there were other opportunities with us in the future, would you like to know? What kind of opportunities interest you?','Jika ada kesempatan lain bersama kami di masa depan, apakah kamu ingin tahu? Kesempatan seperti apa yang kamu minati?',{type:'textarea'})}
+    ${textField('further_questions','Any further questions for us?','Ada pertanyaan lain untuk kami?',{required:false, type:'textarea'})}
+  `;
+  bindText(body,'future_opportunities'); bindText(body,'further_questions');
+}
+
+/* ---------- VALIDATION + NAV ---------- */
+function onNext(key) {
+  if (!validateStep(key)) return;
+  if (state.step < STEPS.length - 1) { state.step++; render(); return; }
+  submitApplication();
+}
+
+function validateStep(key) {
+  const body = document.querySelector('.card');
+  let ok = true;
+  const need = (id) => { const v = state.answers[id]; const bad = v===undefined||v===null||v===''; const eEl=document.getElementById('err-'+id); if(eEl) eEl.style.display = bad?'block':'none'; if (bad) ok=false; };
+
+  if (key==='biodata') { ['name','address','has_motorcycle','phone','birthdate','city','email','instagram','contact_pref'].forEach(need); }
+  if (key==='education') {
+    need('education_level'); need('certification_status');
+    const cert = state.answers.certification_status;
+    if (cert==='Yes, certified') need('certification_detail');
+    else if (cert==='No, self-taught' || cert==="Not yet, but I'm open to certification") need('self_taught_method');
+    else if (cert==="I haven't learned nail art yet") { need('beginner_reason'); need('beginner_art_background'); }
+  }
+  if (key==='work') {
+    need('working_status'); need('available_days_hours'); need('previous_income'); need('wants_fulltime');
+    const bad = state.answers.nail_experience_type.length===0;
+    const eEl = document.getElementById('err-nail_experience_type'); if(eEl) eEl.style.display = bad?'block':'none'; if(bad) ok=false;
+    if (state.answers.wants_fulltime==='Yes') { need('willing_support_tasks'); if (state.answers.willing_support_tasks==='Yes') { need('support_task_fee'); need('support_task_fee_reason'); } }
+  }
+  if (key==='skills') { need('drive_link'); }
+  if (key==='health') { need('health_condition'); }
+  if (key==='character') { ['problem_handling','emotional_stability','teammate_mistake','confidentiality','growth_goal'].forEach(need); }
+  if (key==='business') {
+    need('exclusivity_agree'); need('willing_free_training'); need('willing_contract'); need('commission_percent');
+    if (state.answers.willing_contract==='Yes') { need('contract_length'); if (state.answers.contract_length==='Other') need('contract_length_other'); }
+  }
+  if (key==='references') {
+    const r = state.refs[0];
+    const bad = !r.name || !r.phone || !r.told;
+    const eEl = document.getElementById('err-refs'); if (eEl) eEl.style.display = bad?'block':'none';
+    if (bad) ok=false;
+  }
+  if (key==='closing') { need('future_opportunities'); }
+  return ok;
+}
+
+async function submitApplication() {
+  if (state.submitting) return;
+  state.submitting = true;
+  const nav = document.querySelector('.btn-row #nextBtn');
+  if (nav) { nav.textContent = L('Submitting...','Mengirim...'); nav.disabled = true; }
+  try {
+    const answers = { ...state.answers, values: state.values, refs: state.refs };
+    const { data, error } = await sb.from('na_applications').insert({
+      name: state.answers.name||'', phone: state.answers.phone||'',
+      email: state.answers.email||'', city: state.answers.city||'', answers,
+    }).select('number').single();
+    if (error) throw error;
+    state.ticketNumber = data.number;
+    state.submitted = true;
+    state.screen = 'ticket';
+    render();
+  } catch (e) {
+    showToast(L('Something went wrong submitting your application. Please check your connection and try again.','Terjadi kesalahan saat mengirim lamaran. Periksa koneksimu dan coba lagi.'));
+    console.error(e);
+  } finally {
+    state.submitting = false;
+  }
+}
+
+/* ---------- TICKET ---------- */
+function renderTicket(app) {
+  app.appendChild(el(renderTopControls()));
+  bindTopControls(app);
+  app.appendChild(el(`<div class="ticket card">
+    <div class="eyebrow">${L('Application received','Lamaran diterima')}</div>
+    <h1>${L('Thank you!','Terima kasih!')}</h1>
+    <div class="num">#${state.ticketNumber}</div>
+    <p class="sub">${L('You are applicant #'+state.ticketNumber+'. Thanks for applying — if shortlisted, you\'ll be contacted using the number you gave.','Kamu adalah pelamar ke-'+state.ticketNumber+'. Terima kasih sudah melamar — jika lolos seleksi, kamu akan dihubungi lewat nomor yang kamu berikan.')}</p>
+  </div>`));
+}
+
+/* ---------- ADMIN ---------- */
+function renderAdmin(app) {
+  app.appendChild(el(renderTopControls()));
+  bindTopControls(app);
+  if (!state.admin.authed) {
+    const wrap = el(`<div class="card">
+      <h2>${L('Admin login','Login admin')}</h2>
+      <div class="field"><input type="text" id="passInput" placeholder="${L('Passcode','Kata sandi')}"></div>
+      <button class="btn btn-primary btn-block" id="passBtn">${L('Enter','Masuk')}</button>
+      <div class="err" id="passErr" style="display:none;">${L('Incorrect passcode','Kata sandi salah')}</div>
+    </div>`);
+    app.appendChild(wrap);
+    wrap.querySelector('#passBtn').addEventListener('click', () => {
+      const v = wrap.querySelector('#passInput').value;
+      if (v === ADMIN_PASSCODE) { state.admin.authed = true; loadAdminApps(); }
+      else wrap.querySelector('#passErr').style.display='block';
+    });
+    return;
+  }
+  if (state.admin.loading) { app.appendChild(el(`<p class="small">${L('Loading...','Memuat...')}</p>`)); return; }
+  const heartsCard = el(`<div class="card"><h3>🤍 ${L('Hearts received','Hati diterima')}</h3><div id="heartsList" class="small">${L('Loading...','Memuat...')}</div></div>`);
+  app.appendChild(heartsCard);
+  sb.from('na_hearts').select('name, sent_at').order('sent_at', { ascending:false }).then(({data}) => {
+    const list = data || [];
+    heartsCard.querySelector('#heartsList').innerHTML = list.length
+      ? list.map(h => `<div class="qarow">${esc(h.name)||('<span style="font-style:italic;">'+L('Anonymous','Anonim')+'</span>')} <span class="small">${new Date(h.sent_at).toLocaleString()}</span></div>`).join('')
+      : '0';
+  }).catch(()=>{ heartsCard.querySelector('#heartsList').textContent = '0'; });
+  const list = state.admin.apps;
+  const wrap = el(`<div></div>`);
+  app.appendChild(wrap);
+  if (!list.length) { wrap.appendChild(el(`<p class="small">${L('No applications yet.','Belum ada lamaran.')}</p>`)); return; }
+  list.forEach(c => {
+    const card = el(`<div class="applist-item">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <b>#${c.number} ${esc(c.name)}</b>
+        <span class="small">${new Date(c.submitted_at).toLocaleDateString()}</span>
+      </div>
+      <div class="small">${esc(c.phone)} ${c.email?'· '+esc(c.email):''} ${c.city?'· '+esc(c.city):''}</div>
+      <div id="detail-${c.id}" style="display:none; margin-top:10px;"></div>
+    </div>`);
+    wrap.appendChild(card);
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('textarea')) return;
+      const d = card.querySelector('#detail-'+c.id);
+      const open = d.style.display === 'block';
+      d.style.display = open ? 'none' : 'block';
+      if (!open && !d.dataset.filled) {
+        d.dataset.filled = '1';
+        const a = c.answers || {};
+        const rows = Object.entries(a).filter(([k])=>k!=='values'&&k!=='refs').map(([k,v]) => {
+          const show = Array.isArray(v) ? v.join(', ') : (typeof v==='boolean' ? (v?'Yes':'No') : (v===undefined||v===null||v==='' ? '-' : String(v)));
+          return `<div class="qarow"><b>${esc(k)}</b>${esc(show)}</div>`;
+        }).join('');
+        d.innerHTML = rows + `<div class="field" style="margin-top:10px;"><label class="label">${L('Admin note','Catatan admin')}</label><textarea id="note-${c.id}">${esc(c.admin_note||'')}</textarea></div>`;
+        const ta = d.querySelector('textarea');
+        ta.addEventListener('blur', async () => { await sb.from('na_applications').update({ admin_note: ta.value }).eq('id', c.id); });
+      }
+    });
+  });
+}
+async function loadAdminApps() {
+  state.admin.loading = true; render();
+  const { data } = await sb.from('na_applications').select('*').order('submitted_at', { ascending:false });
+  state.admin.apps = data || [];
+  state.admin.loading = false; render();
+}
+
+/* ---------- INIT ---------- */
+document.getElementById('heartBtn').addEventListener('click', () => {
+  state.heartMenuOpen = !state.heartMenuOpen;
+  document.getElementById('heartMenu').classList.toggle('open', state.heartMenuOpen);
+});
+
+(function init() {
+  applyTheme();
+  if (location.hash === '#admin') state.screen = 'admin';
+  render();
+})();
+</script>
+</body>
+</html>
