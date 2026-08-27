@@ -77,6 +77,15 @@ input:focus,textarea:focus,select:focus { outline:none; border-color:var(--accen
   border:1px solid var(--border); border-radius:12px; padding:12px 16px; font-size:13px; color:var(--text);
   box-shadow:0 4px 16px rgba(0,0,0,.15); z-index:70; opacity:0; pointer-events:none; transition:opacity .2s; }
 .toast.show { opacity:1; }
+.swatchrow { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 16px; }
+.swatch { width:24px; height:24px; border-radius:50%; cursor:pointer; border:2px solid transparent; }
+.swatch.active { border-color:var(--text); }
+.tabbar { display:flex; gap:6px; margin-bottom:16px; overflow-x:auto; }
+.tabbar button { white-space:nowrap; padding:8px 13px; border-radius:999px; border:1px solid var(--border); background:var(--surface2); color:var(--textSec); font-size:13px; cursor:pointer; font-family:var(--font-body); }
+.tabbar button.active { background:var(--accent); color:var(--accentText); border-color:var(--accent); }
+.personcard .meta { display:flex; justify-content:space-between; align-items:center; }
+.langbadge { font-size:10.5px; padding:2px 7px; border-radius:999px; background:var(--border); color:var(--textSec); font-weight:600; }
+.delwarn { display:none; margin-top:10px; padding:10px; border-radius:10px; background:#FBE1E1; color:#A33333; font-size:13px; }
 </style>
 </head>
 <body>
@@ -88,6 +97,15 @@ const SUPABASE_URL = 'https://avetybynptepfqmxedfj.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_HoK3b5-CsYJWbLgTEXKu9g_84ExLB0E';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const ADMIN_PASSCODE = 'gisel2026';
+const AMBIANCE = {
+  default: { hex:'#D9A123', soft:'#FFF8E3', name:'Default' },
+  bloom:   { hex:'#C94A76', soft:'#FDF0F4', name:'Bloom' },
+  tide:    { hex:'#2E6FB0', soft:'#EFF6FC', name:'Tide' },
+  grove:   { hex:'#2E8F5C', soft:'#EFFAF3', name:'Grove' },
+  citrus:  { hex:'#B98A1C', soft:'#FFF9E5', name:'Citrus' },
+  lilac:   { hex:'#7856C9', soft:'#F6F1FC', name:'Lilac' },
+  ember:   { hex:'#C94141', soft:'#FDF1F0', name:'Ember' },
+};
 
 const L = (en, id) => state.lang === 'en' ? en : id;
 
@@ -106,13 +124,13 @@ const VALUES = [
 ];
 
 let state = {
-  screen: 'intro', lang: 'en', theme: 'light', step: 0, submitting: false,
+  screen: 'intro', lang: 'en', theme: 'light', ambiance: 'bloom', step: 0, submitting: false,
   answers: { nail_experience_type: [] },
   values: {}, extraOpen: false,
   refs: [ {name:'',relationship:'',phone:'',told:false}, {name:'',relationship:'',phone:'',told:false} ],
   openInfo: {},
   ticketNumber: null, submitted: false, heartMenuOpen: false,
-  admin: { authed:false, pass:'', apps:[], selected:null, loading:false },
+  admin: { authed:false, pass:'', apps:[], selected:null, loading:false, tab:'applications', confirmDeleteId:null },
 };
 
 const STEPS = ['biodata','education','work','skills','health','character','business','references','closing'];
@@ -123,7 +141,15 @@ const STEP_LABEL = {
   business:['Business Terms','Ketentuan Kerja'], references:['References','Referensi'], closing:['Last Questions','Pertanyaan Terakhir'],
 };
 
-function applyTheme() { document.body.classList.toggle('dark', state.theme === 'dark'); }
+function applyTheme() {
+  document.body.classList.toggle('dark', state.theme === 'dark');
+  const amb = AMBIANCE[state.ambiance] || AMBIANCE.bloom;
+  const root = document.documentElement.style;
+  root.setProperty('--bg', amb.soft);
+  root.setProperty('--surface2', amb.soft);
+  root.setProperty('--accent', amb.hex);
+  root.setProperty('--accentBg', amb.hex + '22');
+}
 function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; }
 function esc(s) { return (s===undefined||s===null) ? '' : String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function showToast(msg, ms) {
@@ -182,11 +208,15 @@ function renderTopControls() {
       <button data-v="light" class="${state.theme==='light'?'active':''}">☀</button>
       <button data-v="dark" class="${state.theme==='dark'?'active':''}">☾</button>
     </div>
+  </div>
+  <div class="swatchrow" id="ambRow">
+    ${Object.entries(AMBIANCE).map(([k,v])=>`<div class="swatch ${state.ambiance===k?'active':''}" data-v="${k}" style="background:${v.hex}" title="${v.name}"></div>`).join('')}
   </div>`;
 }
 function bindTopControls(c) {
   c.querySelector('#langToggle').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return; state.lang=b.dataset.v; render(); });
   c.querySelector('#themeToggle').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return; state.theme=b.dataset.v; applyTheme(); render(); });
+  c.querySelector('#ambRow').addEventListener('click', e => { const s=e.target.closest('.swatch'); if(!s) return; state.ambiance=s.dataset.v; applyTheme(); render(); });
 }
 
 function infoBtn(key) {
@@ -627,7 +657,7 @@ async function submitApplication() {
     const answers = { ...state.answers, values: state.values, refs: state.refs };
     const { data, error } = await sb.from('na_applications').insert({
       name: state.answers.name||'', phone: state.answers.phone||'',
-      email: state.answers.email||'', city: state.answers.city||'', answers,
+      email: state.answers.email||'', city: state.answers.city||'', language: state.lang, answers,
     }).select('number').single();
     if (error) throw error;
     state.ticketNumber = data.number;
@@ -655,6 +685,10 @@ function renderTicket(app) {
 }
 
 /* ---------- ADMIN ---------- */
+const LIGHT_STATES = [null, 'red', 'yellow', 'green', 'star'];
+const LIGHT_EMOJI = { red:'🔴', yellow:'🟡', green:'🟢', star:'⭐' };
+function nextLight(current) { const i = LIGHT_STATES.indexOf(current||null); return LIGHT_STATES[(i+1)%LIGHT_STATES.length]; }
+
 function renderAdmin(app) {
   app.appendChild(el(renderTopControls()));
   bindTopControls(app);
@@ -673,48 +707,127 @@ function renderAdmin(app) {
     });
     return;
   }
-  if (state.admin.loading) { app.appendChild(el(`<p class="small">${L('Loading...','Memuat...')}</p>`)); return; }
-  const heartsCard = el(`<div class="card"><h3>🤍 ${L('Hearts received','Hati diterima')}</h3><div id="heartsList" class="small">${L('Loading...','Memuat...')}</div></div>`);
-  app.appendChild(heartsCard);
-  sb.from('na_hearts').select('name, sent_at').order('sent_at', { ascending:false }).then(({data}) => {
-    const list = data || [];
-    heartsCard.querySelector('#heartsList').innerHTML = list.length
-      ? list.map(h => `<div class="qarow">${esc(h.name)||('<span style="font-style:italic;">'+L('Anonymous','Anonim')+'</span>')} <span class="small">${new Date(h.sent_at).toLocaleString()}</span></div>`).join('')
-      : '0';
-  }).catch(()=>{ heartsCard.querySelector('#heartsList').textContent = '0'; });
+  const head = el(`<div class="toprow"><h2 style="margin:0;">Admin</h2>
+    <button class="btn" id="backAdmin">${L('Back to form','Kembali ke formulir')}</button></div>`);
+  app.appendChild(head);
+  head.querySelector('#backAdmin').addEventListener('click', () => { state.screen='intro'; render(); });
+
+  const tabs = el(`<div class="tabbar">
+    <button data-v="applications" class="${state.admin.tab==='applications'?'active':''}">${L('Applications','Lamaran')}</button>
+    <button data-v="starred" class="${state.admin.tab==='starred'?'active':''}">${L('Starred','Berbintang')}</button>
+    <button data-v="settings" class="${state.admin.tab==='settings'?'active':''}">${L('Settings','Pengaturan')}</button>
+  </div>`);
+  app.appendChild(tabs);
+  tabs.addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return; state.admin.tab=b.dataset.v; render(); });
+
+  const body = el(`<div></div>`); app.appendChild(body);
+  if (state.admin.loading) { body.appendChild(el(`<p class="small">${L('Loading...','Memuat...')}</p>`)); return; }
+  if (state.admin.tab === 'applications') renderAdminApplications(body);
+  else if (state.admin.tab === 'starred') renderAdminStarred(body);
+  else renderAdminSettings(body);
+}
+
+function personDetailHTML(c) {
+  const a = c.answers || {};
+  const dt = new Date(c.submitted_at).toLocaleString();
+  const rows = Object.entries(a).filter(([k])=>k!=='values'&&k!=='refs').map(([k,v]) => {
+    const show = Array.isArray(v) ? v.join(', ') : (typeof v==='boolean' ? (v?'Yes':'No') : (v===undefined||v===null||v==='' ? '-' : String(v)));
+    return `<div class="qarow"><b>${esc(k)}</b>${esc(show)}</div>`;
+  }).join('');
+  return `<div class="qarow"><b>${L('Submitted at','Waktu kirim')}</b>${dt}</div>` + rows;
+}
+
+function renderAdminApplications(body) {
   const list = state.admin.apps;
-  const wrap = el(`<div></div>`);
-  app.appendChild(wrap);
-  if (!list.length) { wrap.appendChild(el(`<p class="small">${L('No applications yet.','Belum ada lamaran.')}</p>`)); return; }
+  if (!list.length) { body.appendChild(el(`<p class="small">${L('No applications yet.','Belum ada lamaran.')}</p>`)); return; }
   list.forEach(c => {
+    const light = c.status_light;
     const card = el(`<div class="applist-item">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div class="meta">
         <b>#${c.number} ${esc(c.name)}</b>
-        <span class="small">${new Date(c.submitted_at).toLocaleDateString()}</span>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="langbadge">${(c.language||'-').toUpperCase()}</span>
+          <button type="button" class="lightbtn" style="border:none; background:none; font-size:17px; cursor:pointer; padding:0;">${light?LIGHT_EMOJI[light]:'⚪'}</button>
+          <button type="button" class="trashbtn" style="border:none; background:none; font-size:15px; cursor:pointer; padding:0;">🗑</button>
+        </div>
       </div>
       <div class="small">${esc(c.phone)} ${c.email?'· '+esc(c.email):''} ${c.city?'· '+esc(c.city):''}</div>
-      <div id="detail-${c.id}" style="display:none; margin-top:10px;"></div>
+      <div class="small">${new Date(c.submitted_at).toLocaleString()}</div>
+      <div class="detail" style="display:none; margin-top:10px;"></div>
+      <div class="delwarn">
+        <b>! ${L('Delete this application?','Hapus lamaran ini?')}</b>
+        <p style="margin:4px 0 8px;">${L('This can\'t be undone.','Tindakan ini tidak bisa dibatalkan.')}</p>
+        <div class="qadmin-row" style="display:flex; gap:6px;">
+          <button type="button" class="btn" data-act="cancel">${L('Cancel','Batal')}</button>
+          <button type="button" class="btn btn-primary" data-act="confirm" style="background:#A33333; border-color:#A33333;">${L('Yes, delete','Ya, hapus')}</button>
+        </div>
+      </div>
     </div>`);
-    wrap.appendChild(card);
+    body.appendChild(card);
+    card.querySelector('.lightbtn').addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const nl = nextLight(c.status_light);
+      c.status_light = nl;
+      e.currentTarget.textContent = nl ? LIGHT_EMOJI[nl] : '⚪';
+      await sb.from('na_applications').update({ status_light: nl }).eq('id', c.id);
+    });
+    card.querySelector('.trashbtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      card.querySelector('.detail').style.display = 'none';
+      card.querySelector('.delwarn').style.display = 'block';
+    });
+    card.querySelector('[data-act=cancel]').addEventListener('click', (e) => { e.stopPropagation(); card.querySelector('.delwarn').style.display='none'; });
+    card.querySelector('[data-act=confirm]').addEventListener('click', async (e) => {
+      e.stopPropagation();
+      await sb.from('na_applications').delete().eq('id', c.id);
+      state.admin.apps = state.admin.apps.filter(x=>x.id!==c.id);
+      render();
+    });
     card.addEventListener('click', (e) => {
-      if (e.target.closest('textarea')) return;
-      const d = card.querySelector('#detail-'+c.id);
+      if (e.target.closest('button')) return;
+      const d = card.querySelector('.detail');
+      card.querySelector('.delwarn').style.display = 'none';
       const open = d.style.display === 'block';
       d.style.display = open ? 'none' : 'block';
-      if (!open && !d.dataset.filled) {
-        d.dataset.filled = '1';
-        const a = c.answers || {};
-        const rows = Object.entries(a).filter(([k])=>k!=='values'&&k!=='refs').map(([k,v]) => {
-          const show = Array.isArray(v) ? v.join(', ') : (typeof v==='boolean' ? (v?'Yes':'No') : (v===undefined||v===null||v==='' ? '-' : String(v)));
-          return `<div class="qarow"><b>${esc(k)}</b>${esc(show)}</div>`;
-        }).join('');
-        d.innerHTML = rows + `<div class="field" style="margin-top:10px;"><label class="label">${L('Admin note','Catatan admin')}</label><textarea id="note-${c.id}">${esc(c.admin_note||'')}</textarea></div>`;
-        const ta = d.querySelector('textarea');
-        ta.addEventListener('blur', async () => { await sb.from('na_applications').update({ admin_note: ta.value }).eq('id', c.id); });
-      }
+      if (!open) d.innerHTML = personDetailHTML(c);
     });
   });
 }
+
+function renderAdminStarred(body) {
+  const starred = state.admin.apps.filter(c => c.status_light === 'star');
+  if (!starred.length) { body.appendChild(el(`<p class="small">${L('No starred candidates yet.','Belum ada kandidat berbintang.')}</p>`)); return; }
+  starred.forEach(c => {
+    const wrap = el(`<div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <b>#${c.number} ${esc(c.name)}</b><span>⭐</span>
+      </div>
+      <div class="small">${esc(c.phone)} ${c.email?'· '+esc(c.email):''}</div>
+      <div class="field" style="margin-top:10px;">
+        <label class="label">${L('Your notes','Catatanmu')}</label>
+        <textarea>${esc(c.admin_note||'')}</textarea>
+      </div>
+    </div>`);
+    body.appendChild(wrap);
+    wrap.querySelector('textarea').addEventListener('blur', async () => {
+      const v = wrap.querySelector('textarea').value;
+      c.admin_note = v;
+      await sb.from('na_applications').update({ admin_note: v }).eq('id', c.id);
+    });
+  });
+}
+
+function renderAdminSettings(body) {
+  const heartsCard = el(`<div class="card"><h3>🤍 ${L('Hearts received','Hati diterima')}</h3><div id="heartsList" class="small">${L('Loading...','Memuat...')}</div></div>`);
+  body.appendChild(heartsCard);
+  sb.from('na_hearts').select('name, sent_at').order('sent_at', { ascending:false }).then(({data}) => {
+    const list = data || [];
+    heartsCard.querySelector('#heartsList').innerHTML = list.length
+      ? list.map(h => `<div class="qarow">${h.name?esc(h.name):('<span style="font-style:italic;">'+L('Anonymous','Anonim')+'</span>')} <span class="small">${new Date(h.sent_at).toLocaleString()}</span></div>`).join('')
+      : '0';
+  }).catch(()=>{ heartsCard.querySelector('#heartsList').textContent = '0'; });
+}
+
 async function loadAdminApps() {
   state.admin.loading = true; render();
   const { data } = await sb.from('na_applications').select('*').order('submitted_at', { ascending:false });
