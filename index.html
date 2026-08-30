@@ -759,7 +759,20 @@ function personDetailHTML(c) {
     const show = Array.isArray(v) ? v.join(', ') : (typeof v==='boolean' ? (v?'Yes':'No') : (v===undefined||v===null||v==='' ? '-' : String(v)));
     return `<div class="qarow"><b>${esc(k)}</b>${esc(show)}</div>`;
   }).join('');
-  return `<div class="qarow"><b>${L('Submitted at','Waktu kirim')}</b>${dt}</div>` + rows;
+
+  let valuesHTML = '';
+  if (a.values) {
+    valuesHTML = `<div class="qarow" style="border-bottom:none; padding-top:14px;"><b style="font-size:13px; color:var(--text);">${L('Values (1–5 self-rating)','Nilai (penilaian diri 1–5)')}</b></div>` +
+      VALUES.map((v,i) => `<div class="qarow"><b>${L(v[0],v[1])}</b>${esc(a.values['val_'+i] ?? '-')}</div>`).join('');
+  }
+
+  let refsHTML = '';
+  if (a.refs && a.refs.length) {
+    refsHTML = `<div class="qarow" style="border-bottom:none; padding-top:14px;"><b style="font-size:13px; color:var(--text);">${L('References','Referensi')}</b></div>` +
+      a.refs.map((r,i) => (r.name||r.phone) ? `<div class="qarow"><b>${L('Reference','Referensi')} ${i+1}</b>${esc(r.name||'-')} · ${esc(r.relationship||'-')} · ${esc(r.phone||'-')} · ${L('told','diberi tahu')}: ${r.told?L('Yes','Ya'):L('No','Tidak')}</div>` : '').join('');
+  }
+
+  return `<div class="qarow"><b>${L('Submitted at','Waktu kirim')}</b>${dt}</div>` + rows + valuesHTML + refsHTML;
 }
 
 function renderAdminApplications(body) {
@@ -809,12 +822,21 @@ function renderAdminApplications(body) {
       render();
     });
     card.addEventListener('click', (e) => {
-      if (e.target.closest('button')) return;
+      if (e.target.closest('button') || e.target.closest('textarea')) return;
       const d = card.querySelector('.detail');
       card.querySelector('.delwarn').style.display = 'none';
       const open = d.style.display === 'block';
       d.style.display = open ? 'none' : 'block';
-      if (!open) d.innerHTML = personDetailHTML(c);
+      if (!open) {
+        d.innerHTML = personDetailHTML(c) +
+          `<div class="field" style="margin-top:14px;"><label class="label">${L('Your notes','Catatanmu')}</label><textarea id="note-${c.id}">${esc(c.admin_note||'')}</textarea></div>`;
+        const ta = d.querySelector('textarea');
+        ta.addEventListener('click', ev => ev.stopPropagation());
+        ta.addEventListener('blur', async () => {
+          c.admin_note = ta.value;
+          await sb.from('na_applications').update({ admin_note: ta.value }).eq('id', c.id);
+        });
+      }
     });
   });
 }
