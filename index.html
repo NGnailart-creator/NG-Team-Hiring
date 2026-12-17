@@ -101,7 +101,7 @@ function makeStubClient() {
   const chain = { select(){return chain;}, insert(){return chain;}, update(){return chain;}, delete(){return chain;},
     eq(){return chain;}, order(){return chain;}, single(){return Promise.resolve({data:null,error:err});},
     then(res){ return Promise.resolve({data:null,error:err,count:0}).then(res); } };
-  return { from: () => chain };
+  return { from: () => chain, rpc: () => Promise.resolve({data:null,error:err}), auth: { signInWithPassword: () => Promise.resolve({error:err}), signOut: () => Promise.resolve({}), getSession: () => Promise.resolve({data:{}}) } };
 }
 function loadScript(src) {
   return new Promise((resolve, reject) => {
@@ -121,7 +121,6 @@ async function ensureSupabaseLib() {
   }
   return false;
 }
-const ADMIN_PASSCODE = 'gisel2026';
 const AMBIANCE = {
   default: { hex:'#D9A123', soft:'#FFF8E3', name:'Default' },
   bloom:   { hex:'#C94A76', soft:'#FDF0F4', name:'Bloom' },
@@ -680,12 +679,12 @@ async function submitApplication() {
   if (nav) { nav.textContent = L('Submitting...','Mengirim...'); nav.disabled = true; }
   try {
     const answers = { ...state.answers, values: state.values, refs: state.refs };
-    const { data, error } = await sb.from('na_applications').insert({
-      name: state.answers.name||'', phone: state.answers.phone||'',
-      email: state.answers.email||'', city: state.answers.city||'', language: state.lang, answers,
-    }).select('number').single();
+    const { data, error } = await sb.rpc('na_submit_application', {
+      p_name: state.answers.name||'', p_phone: state.answers.phone||'',
+      p_email: state.answers.email||'', p_city: state.answers.city||'', p_language: state.lang, p_answers: answers,
+    });
     if (error) throw error;
-    state.ticketNumber = data.number;
+    state.ticketNumber = data;
     state.submitted = true;
     state.screen = 'ticket';
     render();
@@ -720,22 +719,30 @@ function renderAdmin(app) {
   if (!state.admin.authed) {
     const wrap = el(`<div class="card">
       <h2>${L('Admin login','Login admin')}</h2>
-      <div class="field"><input type="text" id="passInput" placeholder="${L('Passcode','Kata sandi')}"></div>
+      <p class="small">${L('Use your NG Dashboard username and password.','Pakai username dan password NG Dashboard kamu.')}</p>
+      <div class="field"><input type="text" id="userInput" autocomplete="username" placeholder="${L('Username','Username')}"></div>
+      <div class="field"><input type="password" id="passInput" autocomplete="current-password" placeholder="${L('Password','Password')}"></div>
       <button class="btn btn-primary btn-block" id="passBtn">${L('Enter','Masuk')}</button>
-      <div class="err" id="passErr" style="display:none;">${L('Incorrect passcode','Kata sandi salah')}</div>
+      <div class="err" id="passErr" style="display:none;"></div>
     </div>`);
     app.appendChild(wrap);
-    wrap.querySelector('#passBtn').addEventListener('click', () => {
-      const v = wrap.querySelector('#passInput').value;
-      if (v === ADMIN_PASSCODE) { state.admin.authed = true; loadAdminApps(); }
-      else wrap.querySelector('#passErr').style.display='block';
+    wrap.querySelector('#passBtn').addEventListener('click', async () => {
+      const u = wrap.querySelector('#userInput').value.trim(), p = wrap.querySelector('#passInput').value, err = wrap.querySelector('#passErr');
+      if (!u || !p) return;
+      const email = u.includes('@') ? u : u.toLowerCase() + '@team.ng-nailart.example';
+      const { error } = await sb.auth.signInWithPassword({ email, password: p });
+      if (error){ err.textContent = L('Wrong username or password','Username atau password salah'); err.style.display='block'; return; }
+      const ok = await sb.rpc('na_is_admin');
+      if (!ok.data){ await sb.auth.signOut(); err.textContent = L('This account has no access to the admin page','Akun ini tidak punya akses ke halaman admin'); err.style.display='block'; return; }
+      state.admin.authed = true; loadAdminApps();
     });
     return;
   }
   const head = el(`<div class="toprow"><h2 style="margin:0;">Admin</h2>
-    <button class="btn" id="backAdmin">${L('Back to form','Kembali ke formulir')}</button></div>`);
+    <button class="btn" id="logoutAdmin">${L('Log out','Keluar')}</button><button class="btn" id="backAdmin">${L('Back to form','Kembali ke formulir')}</button></div>`);
   app.appendChild(head);
   head.querySelector('#backAdmin').addEventListener('click', () => { state.screen='intro'; render(); });
+  head.querySelector('#logoutAdmin').addEventListener('click', async () => { await sb.auth.signOut(); state.admin.authed = false; state.admin.apps = []; render(); });
 
   const tabs = el(`<div class="tabbar">
     <button data-v="applications" class="${state.admin.tab==='applications'?'active':''}">${L('Applications','Lamaran')}</button>
@@ -891,7 +898,8 @@ document.getElementById('heartBtn').addEventListener('click', () => {
 (async function init() {
   applyTheme();
   const ok = await ensureSupabaseLib();
-  sb = ok ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : makeStubClient();
+  sb = ok ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: 'ng-hiring-auth', persistSession: true } }) : makeStubClient();
+  if (ok){ try { const s = await sb.auth.getSession(); if (s.data.session){ const a = await sb.rpc('na_is_admin'); if (a.data){ state.admin.authed = true; if (location.hash === '#admin') loadAdminApps(); } } } catch(_) {} }
   if (!ok) console.warn('Supabase library failed to load from all CDNs — running in offline-safe mode.');
   if (location.hash === '#admin') state.screen = 'admin';
   render();
